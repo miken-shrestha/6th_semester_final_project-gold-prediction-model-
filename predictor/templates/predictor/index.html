@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gold Price Predictor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f0f7ff;
+            border-left: 5px solid #667eea;
+            border-radius: 8px;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result h3 {
+            color: #f3db54;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .prediction-value {
+            font-size: 2.5em;
+            color: #FF9800;
+            font-weight: bold;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+
+        .metric-label {
+            color: #666;
+            font-size: 0.85em;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            color: #e1d03a;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .info-section {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .info-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .info-value {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #e3c936;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #c62828;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .chart-container img {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .gold-icon {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="gold-icon">🏆</div>
+            <h1>Gold Price Predictor</h1>
+            <p class="subtitle">Random Forest Regression Model</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Prediction Form -->
+            <div class="card">
+                <h2>Make Prediction</h2>
+                <form id="predictionForm">
+                    <div class="form-group">
+                        <label for="usd_rate">USD Exchange Rate:</label>
+                        <input type="number" id="usd_rate" step="0.01" required 
+                               placeholder="e.g., 133.50">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="inflation_rate">Inflation Rate:</label>
+                        <input type="number" id="inflation_rate" step="0.0001" required 
+                               placeholder="e.g., 0.0526">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gold_price_usd">Gold Price (USD):</label>
+                        <input type="number" id="gold_price_usd" step="0.01" required 
+                               placeholder="e.g., 2063.80">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="interest_rate">Interest Rate:</label>
+                        <input type="number" id="interest_rate" step="0.001" required 
+                               placeholder="e.g., 0.07">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="festivals">Festival/Event:</label>
+                        <select id="festivals" required>
+                            <option value="0">No Festival</option>
+                            <option value="1">Wedding</option>
+                            <option value="2">Tihar</option>
+                            <option value="3">Dashain</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nepse_index">NEPSE Index:</label>
+                        <input type="number" id="nepse_index" step="0.01" required 
+                               placeholder="e.g., 2095.46">
+                    </div>
+
+                    <button type="submit">Predict Gold Price</button>
+                </form>
+
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Calculating prediction...</p>
+                </div>
+
+                <div class="error"></div>
+
+                <div class="result">
+                    <h3>Predicted Gold Price</h3>
+                    <div class="prediction-value">NPR <span id="predictionValue">0</span></div>
+                    <div class="info-section">
+                        <h3>Input Features</h3>
+                        <div id="featuresList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Information -->
+            <div class="card">
+                <h2>Model Performance</h2>
+                
+                <div class="metrics">
+                    <div class="metric-box">
+                        <div class="metric-label">R² Score</div>
+                        <div class="metric-value">{{ metrics.test_r2|floatformat:4 }}</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">RMSE</div>
+                        <div class="metric-value">{{ metrics.test_rmse|floatformat:2 }}</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">MAE</div>
+                        <div class="metric-value">{{ metrics.test_mae|floatformat:2 }}</div>
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h3>Model Details</h3>
+                    <div class="info-item">
+                        <span class="info-label">Algorithm:</span>
+                        <span class="info-value">Random Forest Regression</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Training Split:</span>
+                        <span class="info-value">80%</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Testing Split:</span>
+                        <span class="info-value">20%</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Accuracy:</span>
+                        <span class="info-value">99.85%</span>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Model Visualization</h3>
+                    <img src="static/images/train_test_split.png" 
+                         alt="Train-Test Split">
+                    <img src="/static/images/model_performance.png" 
+                         alt="Model Performance">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loading = document.querySelector('.loading');
+            const result = document.querySelector('.result');
+            const errorDiv = document.querySelector('.error');
+            
+            // Show loading
+            loading.classList.add('show');
+            result.classList.remove('show');
+            errorDiv.classList.remove('show');
+            
+            // Get form data
+            const formData = {
+                usd_rate: document.getElementById('usd_rate').value,
+                inflation_rate: document.getElementById('inflation_rate').value,
+                gold_price_usd: document.getElementById('gold_price_usd').value,
+                interest_rate: document.getElementById('interest_rate').value,
+                festivals: document.getElementById('festivals').value,
+                nepse_index: document.getElementById('nepse_index').value
+            };
+            
+            try {
+                const response = await fetch('/predict/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                loading.classList.remove('show');
+                
+                if (data.success) {
+                    // Show prediction
+                    document.getElementById('predictionValue').textContent = 
+                        data.prediction.toLocaleString('en-NP', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        });
+                    
+                    // Show features
+                    const featuresList = document.getElementById('featuresList');
+                    featuresList.innerHTML = '';
+                    
+                    for (const [key, value] of Object.entries(data.features)) {
+                        const item = document.createElement('div');
+                        item.className = 'info-item';
+                        item.innerHTML = `
+                            <span class="info-label">${key}:</span>
+                            <span class="info-value">${value}</span>
+                        `;
+                        featuresList.appendChild(item);
+                    }
+                    
+                    result.classList.add('show');
+                } else {
+                    errorDiv.textContent = 'Error: ' + data.error;
+                    errorDiv.classList.add('show');
+                }
+            } catch (error) {
+                loading.classList.remove('show');
+                errorDiv.textContent = 'Error: ' + error.message;
+                errorDiv.classList.add('show');
+            }
+        });
+    </script>
+</body>
+</html>
